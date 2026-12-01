@@ -152,8 +152,8 @@
   .cell h3 span{color:var(--gold)}
   .cell p{font-size:13.5px;color:var(--dim);margin:7px 0 13px;min-height:40px}
   .count{
-    font-family:'Space Mono',monospace;font-size:30px;font-weight:700;color:var(--gold-soft);
-    letter-spacing:.04em;line-height:1.1;
+    font-family:'Space Mono',monospace;font-size:46px;font-weight:700;color:var(--gold-soft);
+    letter-spacing:.04em;line-height:1.1;font-variant-numeric:tabular-nums;
   }
   .count small{display:block;font-size:11px;color:var(--dim);letter-spacing:.22em;margin-top:5px;text-transform:uppercase}
   .btn{
@@ -305,7 +305,7 @@
       <div class="cell">
         <h3>The Free <span>Slot</span></h3>
         <p>One free mint at a time, for the whole world. First come, first served. Max 1 per wallet — ever.</p>
-        <div class="count"><span id="countdown">—</span><small id="countdown-label">next free slot</small></div>
+        <div class="count"><span id="countdown">--:--</span><small id="countdown-label">next free slot</small></div>
         <div style="height:14px"></div>
         <button class="btn btn-gold" id="btn-free" disabled>Mint Free</button>
       </div>
@@ -389,6 +389,7 @@
   var CHAIN_ID = 4663;
   var CHAIN_HEX = "0x1237";
   var RPC = "https://rpc.mainnet.chain.robinhood.com";
+  var RPCS = [RPC, "https://robinhood-mainnet.drpc.org"];
   var EXPLORER = "https://robinhoodchain.blockscout.com";
   var ASSETS = "https://iguana-society-assets.pages.dev";
   var TRANSFER_TOPIC = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
@@ -414,7 +415,12 @@
   });
 
   /* ---------- state ---------- */
-  var readProvider = new ethers.JsonRpcProvider(RPC);
+  function mkReadProvider(url){
+    var fr = new ethers.FetchRequest(url);
+    fr.timeout = 9000;
+    return new ethers.JsonRpcProvider(fr, CHAIN_ID, { staticNetwork: true });
+  }
+  var readProvider = new ethers.FallbackProvider(RPCS.map(mkReadProvider), CHAIN_ID, { quorum: 1 });
   var readContract = new ethers.Contract(CONTRACT, ABI, readProvider);
   var state = {
     mintOpen: false, totalMinted: 0, maxSupply: 1257,
@@ -547,57 +553,71 @@
     clampQty();
   }
 
+  var lastSlotOpen = null;
   function tickCountdown(){
     if (!state.loaded){
-      els.countdown.textContent = "—";
+      els.countdown.textContent = "--:--";
       els.countdownLabel.textContent = "next free slot";
       return;
     }
     var nowSec = Math.floor(Date.now()/1000);
     var remain = Number(state.nextFree) - nowSec;
     if (!state.mintOpen){
-      els.countdown.textContent = "SEALED";
-      els.countdownLabel.textContent = "doors closed — slot arms when mint opens";
+      els.countdown.textContent = "00:00";
+      els.countdownLabel.textContent = "mint closed — timer starts when doors open";
       return;
     }
     if (remain <= 0){
-      els.countdown.textContent = "OPEN";
+      els.countdown.textContent = "00:00";
       els.countdownLabel.textContent = "the free slot is open — move";
     } else {
       els.countdown.textContent = fmtCountdown(remain);
       els.countdownLabel.textContent = "until the next free slot";
     }
-    /* keep free-button state fresh between chain polls */
-    if (state.account && state.mintOpen) render();
+    /* keep free-button state fresh between chain polls, but only on flips */
+    var slotOpen = remain <= 0;
+    if (state.account && slotOpen !== lastSlotOpen){ lastSlotOpen = slotOpen; render(); }
+  }
+
+  function withTimeout(promise, ms){
+    return Promise.race([
+      promise,
+      new Promise(function(_, reject){ setTimeout(function(){ reject(new Error("rpc timeout")); }, ms); })
+    ]);
   }
 
   async function refresh(){
     try {
-      var results = await Promise.all([
+      var core = await withTimeout(Promise.all([
         readContract.totalMinted(),
-        readContract.MAX_SUPPLY(),
         readContract.mintOpen(),
         readContract.nextFreeMintTime(),
+        readContract.MAX_SUPPLY()
+      ]), 15000);
+      state.totalMinted = Number(core[0]);
+      state.mintOpen = core[1];
+      state.nextFree = Number(core[2]);
+      state.maxSupply = Number(core[3]);
+      state.loaded = true;
+      render();
+      tickCountdown();
+      var extra = await withTimeout(Promise.all([
         readContract.PAID_PRICE(),
         readContract.MAX_PAID_PER_WALLET(),
         readContract.freeMinted(),
         readContract.paidMinted()
-      ]);
-      state.totalMinted = Number(results[0]);
-      state.maxSupply = Number(results[1]);
-      state.mintOpen = results[2];
-      state.nextFree = Number(results[3]);
-      state.paidPrice = results[4];
-      state.maxPaid = Number(results[5]);
-      state.freeMintedCount = Number(results[6]);
-      state.paidMintedCount = Number(results[7]);
-      state.loaded = true;
+      ]), 15000);
+      state.paidPrice = extra[0];
+      state.maxPaid = Number(extra[1]);
+      state.freeMintedCount = Number(extra[2]);
+      state.paidMintedCount = Number(extra[3]);
       if (state.account) await refreshEligibility();
       render();
-      tickCountdown();
     } catch(e){
-      els.status.className = "status closed";
-      els.statusText.textContent = "Chain unreachable — retrying";
+      if (!state.loaded){
+        els.status.className = "status closed";
+        els.statusText.textContent = "Chain unreachable — retrying";
+      }
     }
   }
 
@@ -630,7 +650,7 @@
             chainId: CHAIN_HEX,
             chainName: "Robinhood Chain",
             nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 },
-            rpcUrls: [RPC],
+            rpcUrls: RPCS,
             blockExplorerUrls: [EXPLORER]
           }]
         });
@@ -740,7 +760,7 @@
 
   render();
   refresh();
-  setInterval(refresh, 12000);
+  setInterval(refresh, 8000);
   setInterval(tickCountdown, 1000);
 })();
 </script>
