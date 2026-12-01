@@ -28,13 +28,13 @@
 </head>
 <body>
   <img class="logo" src="logo-emblem.webp" alt="Iguana Society">
-  <h1>Deploy Iguana Society v2</h1>
+  <h1>Deploy IGUN Society v2</h1>
   <p class="sub">Deploy the new contract from <b>your own wallet</b> on Robinhood Chain. Same art, same 1,257 supply, same mint system. The mint starts <b>closed</b> — it opens only when you say so.</p>
   <div class="card">
     <button id="btn-connect">Connect Wallet</button>
     <div class="row" id="wallet-line">Wallet not connected</div>
     <label for="f-name">Collection name</label>
-    <input id="f-name" value="Iguana Society" maxlength="40">
+    <input id="f-name" value="IGUN Society" maxlength="40">
     <label for="f-symbol">Token symbol</label>
     <input id="f-symbol" value="IGUANA" maxlength="12">
     <label>Metadata base URI (fixed)</label>
@@ -91,7 +91,7 @@
       var provider = new ethers.BrowserProvider(window.ethereum);
       await ensureChain();
       var signer = await provider.getSigner();
-      var name = $("f-name").value.trim() || "Iguana Society";
+      var name = $("f-name").value.trim() || "IGUN Society";
       var symbol = $("f-symbol").value.trim().toUpperCase() || "IGUANA";
       var factory = new ethers.ContractFactory(ABI, BYTECODE, signer);
       var txReq = await factory.getDeployTransaction(BASE_URI, name, symbol);
