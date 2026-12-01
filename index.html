@@ -420,8 +420,18 @@
     fr.timeout = 9000;
     return new ethers.JsonRpcProvider(fr, CHAIN_ID, { staticNetwork: true });
   }
-  var readProvider = new ethers.FallbackProvider(RPCS.map(mkReadProvider), CHAIN_ID, { quorum: 1 });
-  var readContract = new ethers.Contract(CONTRACT, ABI, readProvider);
+  var readContracts = ["https://robinhood-mainnet.drpc.org", RPC].map(function(url){
+    return new ethers.Contract(CONTRACT, ABI, mkReadProvider(url));
+  });
+  async function readCall(method, args){
+    var lastErr = null;
+    for (var i = 0; i < readContracts.length; i++){
+      try {
+        return await withTimeout(readContracts[i][method].apply(readContracts[i], args || []), 7000);
+      } catch(e){ lastErr = e; }
+    }
+    throw lastErr || new Error("all rpc endpoints failed");
+  }
   var state = {
     mintOpen: false, totalMinted: 0, maxSupply: 1257,
     nextFree: 0, paidPrice: 200000000000000n, maxPaid: 3,
@@ -587,50 +597,34 @@
   }
 
   async function refresh(){
-    try {
-      var core = await withTimeout(Promise.all([
-        readContract.totalMinted(),
-        readContract.mintOpen(),
-        readContract.nextFreeMintTime(),
-        readContract.MAX_SUPPLY()
-      ]), 15000);
-      state.totalMinted = Number(core[0]);
-      state.mintOpen = core[1];
-      state.nextFree = Number(core[2]);
-      state.maxSupply = Number(core[3]);
+    var ok = false;
+    try { state.mintOpen = await readCall("mintOpen"); ok = true; } catch(e){}
+    try { state.totalMinted = Number(await readCall("totalMinted")); ok = true; } catch(e){}
+    if (ok){
       state.loaded = true;
       render();
       tickCountdown();
-      var extra = await withTimeout(Promise.all([
-        readContract.PAID_PRICE(),
-        readContract.MAX_PAID_PER_WALLET(),
-        readContract.freeMinted(),
-        readContract.paidMinted()
-      ]), 15000);
-      state.paidPrice = extra[0];
-      state.maxPaid = Number(extra[1]);
-      state.freeMintedCount = Number(extra[2]);
-      state.paidMintedCount = Number(extra[3]);
-      if (state.account) await refreshEligibility();
+    }
+    try { state.nextFree = Number(await readCall("nextFreeMintTime")); } catch(e){}
+    try { state.maxSupply = Number(await readCall("MAX_SUPPLY")); } catch(e){}
+    try { state.paidPrice = await readCall("PAID_PRICE"); } catch(e){}
+    try { state.maxPaid = Number(await readCall("MAX_PAID_PER_WALLET")); } catch(e){}
+    try { state.freeMintedCount = Number(await readCall("freeMinted")); } catch(e){}
+    try { state.paidMintedCount = Number(await readCall("paidMinted")); } catch(e){}
+    if (state.account) await refreshEligibility();
+    if (ok){
       render();
-    } catch(e){
-      if (!state.loaded){
-        els.status.className = "status closed";
-        els.statusText.textContent = "Chain unreachable — retrying";
-      }
+      tickCountdown();
+    } else if (!state.loaded){
+      els.status.className = "status closed";
+      els.statusText.textContent = "Chain unreachable — retrying";
     }
   }
 
   async function refreshEligibility(){
     if (!state.account) { state.freeBy = null; state.paidBy = null; return; }
-    try {
-      var r = await Promise.all([
-        readContract.freeMintedBy(state.account),
-        readContract.paidMintedBy(state.account)
-      ]);
-      state.freeBy = r[0];
-      state.paidBy = r[1];
-    } catch(e){ /* keep previous values */ }
+    try { state.freeBy = await readCall("freeMintedBy", [state.account]); } catch(e){ /* keep previous */ }
+    try { state.paidBy = await readCall("paidMintedBy", [state.account]); } catch(e){ /* keep previous */ }
   }
 
   /* ---------- wallet ---------- */
