@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Iguana Society — 1,257 Iguanas. One Society.</title>
+<meta name="description" content="Iguana Society (IGS) is a 1,257-piece ERC-721 collection on Robinhood Chain. One free slot for the whole world. Token numbers drawn at random.">
+<meta property="og:title" content="Iguana Society">
+<meta property="og:description" content="1,257 iguanas. One society. One free slot for the whole world — FCFS.">
+<meta property="og:image" content="logo-emblem.webp">
+<link rel="icon" href="logo-minimal.webp">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/ethers@6.13.4/dist/ethers.umd.min.js"></script>
+<style>
+  :root{
+    --bg:#06110c;
+    --bg2:#081a12;
+    --panel:#0a2015;
+    --panel-line:#1d3d2a;
+    --emerald:#123f2a;
+    --moss:#2e7d52;
+    --mint:#57c184;
+    --gold:#c9a227;
+    --gold-soft:#e8c766;
+    --bone:#ece5d3;
+    --dim:#9db3a4;
+    --red:#d9704f;
+    --radius:14px;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    background:var(--bg);
+    color:var(--bone);
+    font-family:'Archivo',sans-serif;
+    line-height:1.55;
+    overflow-x:hidden;
+    -webkit-font-smoothing:antialiased;
+  }
+  /* static scale texture + vignette, no motion */
+  body::before{
+    content:"";
+    position:fixed;inset:0;
+    background:
+      radial-gradient(1100px 520px at 50% -8%, rgba(201,162,39,.10), transparent 62%),
+      radial-gradient(900px 700px at 88% 110%, rgba(18,63,42,.35), transparent 60%),
+      repeating-radial-gradient(circle at 50% 120%, rgba(255,255,255,.014) 0 2px, transparent 2px 9px);
+    pointer-events:none;
+    z-index:0;
+  }
+  /* film grain, static SVG noise */
+  body::after{
+    content:"";
+    position:fixed;inset:0;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.05'/%3E%3C/svg%3E");
+    pointer-events:none;
+    z-index:0;
+  }
+  main,header.site,footer.site{position:relative;z-index:1}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 22px}
+
+  /* gentle one-time fade on load */
+  .fade{opacity:0;transform:translateY(10px);transition:opacity .9s ease,transform .9s ease}
+  .fade.in{opacity:1;transform:none}
+
+  /* ---------- header ---------- */
+  header.site{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:18px 22px;max-width:1120px;margin:0 auto;
+  }
+  .brand{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--bone)}
+  .brand img{width:40px;height:40px;border-radius:50%;border:1px solid var(--gold)}
+  .brand span{font-family:'Anton',sans-serif;letter-spacing:.14em;font-size:15px}
+  .brand span em{font-style:normal;color:var(--gold)}
+  .chip{
+    font-family:'Space Mono',monospace;font-size:11px;color:var(--dim);
+    border:1px solid var(--panel-line);border-radius:999px;padding:6px 12px;
+    text-decoration:none;transition:border-color .3s ease,color .3s ease;
+  }
+  .chip:hover{border-color:var(--gold);color:var(--gold-soft)}
+
+  /* ---------- hero ---------- */
+  .hero{text-align:center;padding:44px 0 8px}
+  .hero .emblem{
+    width:172px;height:172px;border-radius:50%;
+    border:2px solid var(--gold);
+    box-shadow:0 0 0 6px rgba(201,162,39,.08),0 24px 60px rgba(0,0,0,.55);
+  }
+  .kicker{
+    margin-top:30px;font-family:'Space Mono',monospace;font-size:12px;
+    letter-spacing:.42em;color:var(--gold-soft);text-transform:uppercase;
+  }
+  h1{
+    font-family:'Anton',sans-serif;
+    font-size:clamp(52px,10.5vw,118px);
+    line-height:.98;letter-spacing:.01em;
+    margin:14px 0 6px;text-transform:uppercase;
+  }
+  h1 .gold{color:var(--gold)}
+  .sub{
+    max-width:620px;margin:14px auto 0;color:var(--dim);
+    font-size:17px;
+  }
+  .sub strong{color:var(--bone)}
+
+  /* ---------- mint panel ---------- */
+  .panel{
+    margin:42px auto 0;max-width:760px;
+    background:linear-gradient(180deg,var(--panel),var(--bg2));
+    border:1px solid var(--panel-line);
+    border-radius:var(--radius);
+    padding:28px 28px 24px;
+    box-shadow:0 30px 70px rgba(0,0,0,.5);
+    text-align:left;
+  }
+  .panel-top{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+  .status{
+    display:inline-flex;align-items:center;gap:9px;
+    font-family:'Space Mono',monospace;font-size:12px;letter-spacing:.18em;text-transform:uppercase;
+  }
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--red)}
+  .status.open .dot{background:var(--mint)}
+  .status.open{color:var(--mint)}
+  .status.closed{color:var(--red)}
+  .supply{font-family:'Space Mono',monospace;font-size:13px;color:var(--dim)}
+  .supply b{color:var(--bone);font-size:15px}
+  .bar{
+    height:8px;background:#0d2a1b;border-radius:99px;margin:16px 0 20px;overflow:hidden;
+    border:1px solid var(--panel-line);
+  }
+  .bar i{
+    display:block;height:100%;width:0%;
+    background:linear-gradient(90deg,var(--moss),var(--gold));
+    border-radius:99px;transition:width .8s ease;
+  }
+  .closed-banner{
+    border:1px dashed rgba(217,112,79,.55);
+    background:rgba(217,112,79,.07);
+    border-radius:10px;padding:14px 16px;margin-bottom:20px;
+    font-size:14.5px;color:#eec9ba;
+  }
+  .closed-banner b{color:#ffb59d;letter-spacing:.06em}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:640px){.grid2{grid-template-columns:1fr}}
+  .cell{
+    border:1px solid var(--panel-line);border-radius:10px;padding:16px;
+    background:rgba(255,255,255,.015);
+  }
+  .cell h3{font-family:'Anton',sans-serif;font-weight:400;letter-spacing:.1em;font-size:15px;text-transform:uppercase}
+  .cell h3 span{color:var(--gold)}
+  .cell p{font-size:13.5px;color:var(--dim);margin:7px 0 13px;min-height:40px}
+  .count{
+    font-family:'Space Mono',monospace;font-size:30px;font-weight:700;color:var(--gold-soft);
+    letter-spacing:.04em;line-height:1.1;
+  }
+  .count small{display:block;font-size:11px;color:var(--dim);letter-spacing:.22em;margin-top:5px;text-transform:uppercase}
+  .btn{
+    appearance:none;border:0;cursor:pointer;width:100%;
+    font-family:'Archivo',sans-serif;font-weight:700;font-size:15px;letter-spacing:.05em;
+    padding:13px 16px;border-radius:9px;
+    transition:background .3s ease,color .3s ease,border-color .3s ease,opacity .3s ease;
+  }
+  .btn-gold{background:var(--gold);color:#171106}
+  .btn-gold:hover:not(:disabled){background:var(--gold-soft)}
+  .btn-ghost{background:transparent;color:var(--gold-soft);border:1px solid var(--gold)}
+  .btn-ghost:hover:not(:disabled){background:rgba(201,162,39,.1)}
+  .btn:disabled{opacity:.38;cursor:not-allowed}
+  .qtyrow{display:flex;gap:10px;align-items:stretch;margin-bottom:12px}
+  .qty{
+    display:flex;align-items:center;gap:0;border:1px solid var(--panel-line);border-radius:9px;overflow:hidden;
+  }
+  .qty button{
+    width:38px;background:transparent;border:0;color:var(--gold-soft);font-size:19px;cursor:pointer;
+    transition:background .25s ease;
+  }
+  .qty button:hover{background:rgba(201,162,39,.12)}
+  .qty output{
+    min-width:40px;text-align:center;font-family:'Space Mono',monospace;font-size:16px;color:var(--bone);
+  }
+  .price-note{font-family:'Space Mono',monospace;font-size:12px;color:var(--dim);align-self:center}
+  .walletline{
+    display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+    margin-top:20px;padding-top:18px;border-top:1px solid var(--panel-line);
+  }
+  .wallet-addr{font-family:'Space Mono',monospace;font-size:12.5px;color:var(--dim);word-break:break-all}
+  .wallet-addr b{color:var(--bone)}
+  .elig{font-size:13px;color:var(--dim)}
+  .elig b{color:var(--mint)}
+  .elig .spent{color:var(--red)}
+  .btn-connect{width:auto;padding:11px 22px}
+  .txstatus{
+    margin-top:14px;font-size:13.5px;color:var(--dim);min-height:20px;
+  }
+  .txstatus a{color:var(--gold-soft)}
+  .stretch{
+    margin-top:14px;font-family:'Space Mono',monospace;font-size:11.5px;color:var(--dim);letter-spacing:.03em;
+  }
+
+  /* ---------- sections ---------- */
+  section.block{padding:74px 0 6px}
+  .sec-head{display:flex;align-items:baseline;gap:16px;margin-bottom:26px;flex-wrap:wrap}
+  .sec-head h2{
+    font-family:'Anton',sans-serif;font-weight:400;text-transform:uppercase;
+    font-size:clamp(30px,5vw,44px);letter-spacing:.02em;
+  }
+  .sec-head h2 span{color:var(--gold)}
+  .sec-head p{color:var(--dim);font-size:14.5px}
+
+  .rules{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:720px){.rules{grid-template-columns:1fr}}
+  .rule{
+    border:1px solid var(--panel-line);border-radius:var(--radius);
+    padding:20px 20px 16px;background:rgba(255,255,255,.014);
+    transition:border-color .35s ease,background .35s ease;
+  }
+  .rule:hover{border-color:rgba(201,162,39,.5);background:rgba(201,162,39,.03)}
+  .rule .no{font-family:'Space Mono',monospace;color:var(--gold);font-size:12px;letter-spacing:.3em}
+  .rule h3{font-family:'Anton',sans-serif;font-weight:400;letter-spacing:.06em;font-size:19px;margin:8px 0 6px;text-transform:uppercase}
+  .rule p{color:var(--dim);font-size:14.5px}
+  .rule p b{color:var(--bone)}
+
+  /* static showcase grid */
+  .members{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+  @media(max-width:900px){.members{grid-template-columns:repeat(3,1fr)}}
+  @media(max-width:560px){.members{grid-template-columns:repeat(2,1fr)}}
+  .member{
+    border:1px solid var(--panel-line);border-radius:12px;overflow:hidden;background:var(--bg2);
+    transition:border-color .35s ease,transform .35s ease;
+  }
+  .member:hover{border-color:rgba(201,162,39,.55);transform:translateY(-3px)}
+  .member img{width:100%;aspect-ratio:1;display:block;object-fit:cover;background:var(--emerald)}
+  .member figcaption{
+    display:flex;justify-content:space-between;align-items:center;
+    padding:9px 12px;font-family:'Space Mono',monospace;font-size:12px;color:var(--dim);
+  }
+  .member figcaption b{color:var(--bone)}
+  .tag{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--gold-soft);border:1px solid rgba(201,162,39,.4);padding:2px 7px;border-radius:99px}
+  .tag.forest{color:#8fd0a5;border-color:rgba(87,193,132,.4)}
+  .tag.mutant{color:#e2a3f5;border-color:rgba(226,163,245,.4)}
+
+  /* agent section */
+  .agent{
+    border:1px solid var(--panel-line);border-radius:var(--radius);
+    background:linear-gradient(180deg,rgba(18,63,42,.28),rgba(8,26,18,.4));
+    padding:26px;
+  }
+  .agent p{color:var(--dim);font-size:14.5px;max-width:720px}
+  .agent p b{color:var(--bone)}
+  .agent pre{
+    margin-top:18px;background:#04100a;border:1px solid var(--panel-line);border-radius:10px;
+    padding:18px;overflow-x:auto;
+    font-family:'Space Mono',monospace;font-size:12.5px;line-height:1.65;color:#bfe3cd;
+  }
+
+  footer.site{
+    margin-top:84px;border-top:1px solid var(--panel-line);
+    padding:30px 22px 40px;
+  }
+  .foot{
+    max-width:1120px;margin:0 auto;display:flex;gap:18px;align-items:center;
+    justify-content:space-between;flex-wrap:wrap;
+  }
+  .foot .lft{display:flex;align-items:center;gap:12px;color:var(--dim);font-size:13px}
+  .foot img{width:34px;height:34px;border-radius:50%;border:1px solid var(--panel-line)}
+  .foot a{color:var(--gold-soft);text-decoration:none}
+  .foot a:hover{text-decoration:underline}
+  .foot .mono{font-family:'Space Mono',monospace;font-size:12px;color:var(--dim);word-break:break-all}
+</style>
+</head>
+<body>
+
+<header class="site">
+  <a class="brand" href="#">
+    <img src="logo-minimal.webp" alt="Iguana Society mark">
+    <span>IGUANA <em>SOCIETY</em></span>
+  </a>
+  <a class="chip" href="https://robinhoodchain.blockscout.com/address/0xFC7EdDd447513B975800507f02003Fd7425c61C5" target="_blank" rel="noopener">0xFC7E…61C5 · Robinhood Chain</a>
+</header>
+
+<main class="wrap">
+
+  <!-- HERO -->
+  <div class="hero fade">
+    <img class="emblem" src="logo-emblem.webp" alt="Iguana Society emblem">
+    <div class="kicker">Est. on-chain · Robinhood Chain · ERC-721</div>
+    <h1>1,257 Iguanas.<br><span class="gold">One Society.</span></h1>
+    <p class="sub">A members-only club of <strong>1,257 iguana fighters</strong>. Admission runs on a single free slot shared by the entire planet — and <strong>nobody picks their number</strong>. Fate draws it at the moment you mint.</p>
+  </div>
+
+  <!-- LIVE MINT PANEL -->
+  <div class="panel fade" id="mint-panel">
+    <div class="panel-top">
+      <div class="status closed" id="mint-status"><span class="dot"></span><span id="mint-status-text">Reading the chain…</span></div>
+      <div class="supply"><b id="supply-minted">—</b> / <span id="supply-max">1,257</span> minted</div>
+    </div>
+    <div class="bar"><i id="supply-bar"></i></div>
+
+    <div class="closed-banner" id="closed-banner" hidden>
+      <b>MINT CLOSED.</b> The Society is not accepting members yet. This panel reads the contract live — the moment the doors open on-chain, everything here wakes up on its own. No refresh, no announcement needed.
+    </div>
+
+    <div class="grid2">
+      <div class="cell">
+        <h3>The Free <span>Slot</span></h3>
+        <p>One free mint at a time, for the whole world. First come, first served. Max 1 per wallet — ever.</p>
+        <div class="count"><span id="countdown">—</span><small id="countdown-label">next free slot</small></div>
+        <div style="height:14px"></div>
+        <button class="btn btn-gold" id="btn-free" disabled>Mint Free</button>
+      </div>
+      <div class="cell">
+        <h3>Skip the <span>Line</span></h3>
+        <p>Pay <b style="color:var(--bone)">0.0002 ETH</b> and mint instantly, no waiting. Max 3 per wallet. Every paid mint stretches the free wait by +1s for everyone.</p>
+        <div class="qtyrow">
+          <div class="qty">
+            <button id="qty-minus" aria-label="Decrease quantity">−</button>
+            <output id="qty-out">1</output>
+            <button id="qty-plus" aria-label="Increase quantity">+</button>
+          </div>
+          <div class="price-note" id="price-note">= 0.0002 ETH</div>
+        </div>
+        <button class="btn btn-ghost" id="btn-paid" disabled>Mint Paid</button>
+      </div>
+    </div>
+
+    <div class="walletline">
+      <div>
+        <div class="wallet-addr" id="wallet-addr">Wallet not connected</div>
+        <div class="elig" id="elig-line">Connect to check your eligibility.</div>
+      </div>
+      <button class="btn btn-gold btn-connect" id="btn-connect">Connect Wallet</button>
+    </div>
+
+    <div class="txstatus" id="tx-status"></div>
+    <div class="stretch" id="stretch-line">The wait so far has been stretched by — free mints (+0.5s each) and — paid mints (+1s each).</div>
+  </div>
+
+  <!-- HOUSE RULES -->
+  <section class="block fade">
+    <div class="sec-head">
+      <h2>House <span>Rules</span></h2>
+      <p>How admission works. No exceptions, no guest list.</p>
+    </div>
+    <div class="rules">
+      <div class="rule">
+        <div class="no">RULE — 01</div>
+        <h3>One slot. The whole world.</h3>
+        <p>Free minting runs on a <b>single global slot</b>. When it opens, the fastest hand on Earth takes it. Then the door shuts again.</p>
+      </div>
+      <div class="rule">
+        <div class="no">RULE — 02</div>
+        <h3>Every free mint stretches the wait</h3>
+        <p>Each free mint pushes the next slot <b>+0.5 seconds</b> further out. The bigger the Society grows, the slower the line moves.</p>
+      </div>
+      <div class="rule">
+        <div class="no">RULE — 03</div>
+        <h3>Pay to skip the line</h3>
+        <p><b>0.0002 ETH</b>, max <b>3 per wallet</b>, minted instantly. But your shortcut costs the crowd: every paid mint adds <b>+1 second</b> to the free wait.</p>
+      </div>
+      <div class="rule">
+        <div class="no">RULE — 04</div>
+        <h3>Nobody picks their number</h3>
+        <p>Your token ID is <b>drawn at random</b> the moment you mint — from main-line fighters to the rare Forest line and the Mutants. Fate deals. You keep.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- THE MEMBERS (static showcase) -->
+  <section class="block fade">
+    <div class="sec-head">
+      <h2>The <span>Members</span></h2>
+      <p>A few of the 1,257. Yours is still in the deck, unnumbered until you draw it.</p>
+    </div>
+    <div class="members" id="members"></div>
+  </section>
+
+  <!-- FOR AGENTS -->
+  <section class="block fade">
+    <div class="sec-head">
+      <h2>For <span>Agents</span></h2>
+      <p>By-prompt admission instructions.</p>
+    </div>
+    <div class="agent">
+      <p><b>AI agents are welcome at the door — same rules as everyone.</b> Read <b>mintOpen()</b> first; if it is <b>false</b>, do not attempt to mint. If it is <b>true</b>: for a free mint, wait until <b>block.timestamp &gt;= nextFreeMintTime()</b>, confirm <b>freeMintedBy(yourAddress) == 0</b>, then call <b>mintFree()</b> — the slot is global and FCFS, so expect races and reverts. For an instant mint, call <b>mintPaid(qty)</b> with <b>qty × PAID_PRICE()</b> in value, max <b>3 per wallet</b> total. Token IDs are assigned randomly by the contract; there is no way to choose one.</p>
+      <pre id="agent-pre"></pre>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site">
+  <div class="foot">
+    <div class="lft">
+      <img src="logo-minimal.webp" alt="">
+      <div>
+        <div><b style="color:var(--bone)">Iguana Society (IGS)</b> — 1,257 pieces · Robinhood Chain (4663)</div>
+        <div class="mono">Contract: <a href="https://robinhoodchain.blockscout.com/address/0xFC7EdDd447513B975800507f02003Fd7425c61C5" target="_blank" rel="noopener">0xFC7EdDd447513B975800507f02003Fd7425c61C5</a></div>
+      </div>
+    </div>
+    <div class="mono">One slot. One society.</div>
+  </div>
+</footer>
+
+<script type="application/json" id="agent-instructions">
+{
+  "name": "Iguana Society",
+  "symbol": "IGS",
+  "standard": "ERC-721",
+  "chain": "Robinhood Chain",
+  "chainId": 4663,
+  "rpc": "https://rpc.mainnet.chain.robinhood.com",
+  "contract": "0xFC7EdDd447513B975800507f02003Fd7425c61C5",
+  "explorer": "https://robinhoodchain.blockscout.com/address/0xFC7EdDd447513B975800507f02003Fd7425c61C5",
+  "maxSupply": 1257,
+  "mint": {
+    "status": "Read mintOpen() on the contract. Do not mint while it returns false.",
+    "free": {
+      "function": "mintFree()",
+      "price": "0 ETH",
+      "maxPerWallet": 1,
+      "gate": "Single global FCFS slot. Requires block.timestamp >= nextFreeMintTime(). Each successful free mint extends the wait by +0.5s."
+    },
+    "paid": {
+      "function": "mintPaid(uint256 qty)",
+      "pricePerToken": "0.0002 ETH (read PAID_PRICE())",
+      "maxPerWallet": 3,
+      "note": "Instant, no waiting. Each paid mint extends the free-mint wait by +1s."
+    },
+    "reads": ["totalMinted()", "MAX_SUPPLY()", "mintOpen()", "nextFreeMintTime()", "freeMintedBy(address)", "paidMintedBy(address)", "PAID_PRICE()", "MAX_PAID_PER_WALLET()"],
+    "tokenIds": "Assigned randomly by the contract at mint time. Not choosable."
+  },
+  "assets": {
+    "image": "https://iguana-society-assets.pages.dev/images/{tokenId}.png",
+    "metadata": "https://iguana-society-assets.pages.dev/metadata/{tokenId}.json"
+  }
+}
+</script>
+
+<script>
+(function(){
+  "use strict";
+  var CONTRACT = "0xFC7EdDd447513B975800507f02003Fd7425c61C5";
+  var CHAIN_ID = 4663;
+  var CHAIN_HEX = "0x1237";
+  var RPC = "https://rpc.mainnet.chain.robinhood.com";
+  var EXPLORER = "https://robinhoodchain.blockscout.com";
+  var ASSETS = "https://iguana-society-assets.pages.dev";
+  var TRANSFER_TOPIC = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
+
+  var ABI = [
+    "function mintFree()",
+    "function mintPaid(uint256 qty) payable",
+    "function nextFreeMintTime() view returns (uint256)",
+    "function totalMinted() view returns (uint256)",
+    "function mintOpen() view returns (bool)",
+    "function freeMintedBy(address) view returns (uint256)",
+    "function paidMintedBy(address) view returns (uint256)",
+    "function PAID_PRICE() view returns (uint256)",
+    "function MAX_SUPPLY() view returns (uint256)",
+    "function MAX_PAID_PER_WALLET() view returns (uint256)",
+    "function freeMinted() view returns (uint256)",
+    "function paidMinted() view returns (uint256)"
+  ];
+
+  /* ---------- showcase (static grid) ---------- */
+  var SHOWCASE = [
+    {id:1,tag:"Core"},{id:7,tag:"Core"},{id:23,tag:"Core"},{id:137,tag:"Core"},
+    {id:256,tag:"Core"},{id:404,tag:"Core"},{id:777,tag:"Core"},{id:999,tag:"Core"},
+    {id:1108,tag:"Forest"},{id:1163,tag:"Forest"},
+    {id:1208,tag:"Mutant"},{id:1242,tag:"Mutant"}
+  ];
+  var membersEl = document.getElementById("members");
+  SHOWCASE.forEach(function(m){
+    var fig = document.createElement("figure");
+    fig.className = "member";
+    var tagClass = m.tag === "Forest" ? "tag forest" : (m.tag === "Mutant" ? "tag mutant" : "tag");
+    fig.innerHTML =
+      '<img loading="lazy" src="' + ASSETS + '/images/' + m.id + '.png" alt="Iguana Society #' + m.id + '" onerror="this.style.opacity=0.12">' +
+      '<figcaption><b>#' + String(m.id).padStart(4,"0") + '</b><span class="' + tagClass + '">' + m.tag + '</span></figcaption>';
+    membersEl.appendChild(fig);
+  });
+
+  /* ---------- agent pre (mirror of the JSON block) ---------- */
+  try {
+    var agentJson = document.getElementById("agent-instructions").textContent.trim();
+    document.getElementById("agent-pre").textContent = agentJson;
+  } catch(e){}
+
+  /* ---------- gentle fade-in ---------- */
+  requestAnimationFrame(function(){
+    document.querySelectorAll(".fade").forEach(function(el){ el.classList.add("in"); });
+  });
+
+  /* ---------- state ---------- */
+  var readProvider = new ethers.JsonRpcProvider(RPC);
+  var readContract = new ethers.Contract(CONTRACT, ABI, readProvider);
+  var state = {
+    mintOpen: false, totalMinted: 0, maxSupply: 1257,
+    nextFree: 0, paidPrice: 200000000000000n, maxPaid: 3,
+    freeMintedCount: 0, paidMintedCount: 0,
+    account: null, freeBy: null, paidBy: null, loaded: false
+  };
+  var qty = 1;
+
+  var $ = function(id){ return document.getElementById(id); };
+  var els = {
+    status: $("mint-status"), statusText: $("mint-status-text"),
+    minted: $("supply-minted"), max: $("supply-max"), bar: $("supply-bar"),
+    banner: $("closed-banner"), countdown: $("countdown"), countdownLabel: $("countdown-label"),
+    btnFree: $("btn-free"), btnPaid: $("btn-paid"), btnConnect: $("btn-connect"),
+    qtyOut: $("qty-out"), qtyMinus: $("qty-minus"), qtyPlus: $("qty-plus"),
+    priceNote: $("price-note"), walletAddr: $("wallet-addr"), elig: $("elig-line"),
+    tx: $("tx-status"), stretch: $("stretch-line")
+  };
+
+  function fmtCountdown(sec){
+    if (sec <= 0) return "OPEN";
+    var h = Math.floor(sec/3600), m = Math.floor((sec%3600)/60), s = Math.floor(sec%60);
+    function p(n){ return String(n).padStart(2,"0"); }
+    return (h > 0 ? p(h) + ":" : "") + p(m) + ":" + p(s);
+  }
+  function fmtEth(wei){ return ethers.formatEther(wei); }
+  function shortAddr(a){ return a.slice(0,6) + "…" + a.slice(-4); }
+  function setTx(html){ els.tx.innerHTML = html; }
+  function friendlyError(e){
+    if (!e) return "Transaction failed.";
+    if (e.code === 4001 || e.code === "ACTION_REJECTED") return "You rejected the transaction in your wallet.";
+    var msg = e.shortMessage || e.reason || e.message || "Transaction failed.";
+    if (/insufficient funds/i.test(msg)) return "Insufficient funds for this mint (price + gas).";
+    if (/closed|not open/i.test(msg)) return "The mint is closed on-chain right now.";
+    if (/cooldown|slot|early|wait/i.test(msg)) return "The free slot is not open yet — someone may have just taken it.";
+    if (/free.*(used|already)|already.*free/i.test(msg)) return "This wallet has already used its free mint.";
+    if (/max|limit|exceed/i.test(msg)) return "This wallet has hit its paid-mint limit (3).";
+    return msg.length > 180 ? msg.slice(0,180) + "…" : msg;
+  }
+
+  function paidRemaining(){
+    if (state.paidBy === null) return state.maxPaid;
+    return Math.max(0, state.maxPaid - Number(state.paidBy));
+  }
+  function clampQty(){
+    var maxQ = Math.max(1, Math.min(state.maxPaid, paidRemaining() || 1));
+    if (qty > maxQ) qty = maxQ;
+    if (qty < 1) qty = 1;
+    els.qtyOut.textContent = qty;
+    els.priceNote.textContent = "= " + fmtEth(state.paidPrice * BigInt(qty)) + " ETH";
+  }
+
+  function render(){
+    els.minted.textContent = state.loaded ? state.totalMinted.toLocaleString("en-US") : "—";
+    els.max.textContent = state.maxSupply.toLocaleString("en-US");
+    els.bar.style.width = state.maxSupply ? (Number(state.totalMinted) / state.maxSupply * 100) + "%" : "0%";
+
+    if (!state.loaded){
+      els.status.className = "status closed";
+      els.statusText.textContent = "Reading the chain…";
+    } else if (state.mintOpen){
+      els.status.className = "status open";
+      els.statusText.textContent = "Mint open";
+      els.banner.hidden = true;
+    } else {
+      els.status.className = "status closed";
+      els.statusText.textContent = "Mint closed";
+      els.banner.hidden = false;
+    }
+
+    els.stretch.textContent =
+      "The wait so far has been stretched by " + state.freeMintedCount + " free mints (+0.5s each) and " +
+      state.paidMintedCount + " paid mints (+1s each).";
+
+    /* wallet line */
+    if (state.account){
+      els.walletAddr.innerHTML = "Connected: <b>" + shortAddr(state.account) + "</b>";
+      els.btnConnect.textContent = "Connected";
+      var parts = [];
+      if (state.freeBy !== null){
+        parts.push(Number(state.freeBy) === 0
+          ? 'Free mint: <b>available</b>'
+          : 'Free mint: <span class="spent">spent</span>');
+      }
+      if (state.paidBy !== null){
+        parts.push("Paid mints used: <b>" + Number(state.paidBy) + " / " + state.maxPaid + "</b>");
+      }
+      els.elig.innerHTML = parts.join(" · ") || "Reading your eligibility…";
+    } else {
+      els.walletAddr.textContent = "Wallet not connected";
+      els.elig.textContent = "Connect to check your eligibility.";
+      els.btnConnect.textContent = "Connect Wallet";
+    }
+
+    /* free button */
+    var nowSec = Math.floor(Date.now()/1000);
+    var slotOpen = state.nextFree <= nowSec;
+    if (!state.loaded || !state.mintOpen){
+      els.btnFree.disabled = true;
+      els.btnFree.textContent = state.loaded ? "Mint Closed" : "Loading…";
+    } else if (!state.account){
+      els.btnFree.disabled = true;
+      els.btnFree.textContent = "Connect to Mint Free";
+    } else if (state.freeBy !== null && Number(state.freeBy) > 0){
+      els.btnFree.disabled = true;
+      els.btnFree.textContent = "Free Mint Used";
+    } else if (!slotOpen){
+      els.btnFree.disabled = true;
+      els.btnFree.textContent = "Slot Taken — Wait";
+    } else {
+      els.btnFree.disabled = false;
+      els.btnFree.textContent = "Mint Free";
+    }
+
+    /* paid button */
+    if (!state.loaded || !state.mintOpen){
+      els.btnPaid.disabled = true;
+      els.btnPaid.textContent = state.loaded ? "Mint Closed" : "Loading…";
+    } else if (!state.account){
+      els.btnPaid.disabled = true;
+      els.btnPaid.textContent = "Connect to Mint Paid";
+    } else if (paidRemaining() <= 0){
+      els.btnPaid.disabled = true;
+      els.btnPaid.textContent = "Paid Limit Reached (3)";
+    } else {
+      els.btnPaid.disabled = false;
+      els.btnPaid.textContent = "Mint Paid — " + fmtEth(state.paidPrice * BigInt(qty)) + " ETH";
+    }
+    clampQty();
+  }
+
+  function tickCountdown(){
+    if (!state.loaded){
+      els.countdown.textContent = "—";
+      els.countdownLabel.textContent = "next free slot";
+      return;
+    }
+    var nowSec = Math.floor(Date.now()/1000);
+    var remain = Number(state.nextFree) - nowSec;
+    if (!state.mintOpen){
+      els.countdown.textContent = "SEALED";
+      els.countdownLabel.textContent = "doors closed — slot arms when mint opens";
+      return;
+    }
+    if (remain <= 0){
+      els.countdown.textContent = "OPEN";
+      els.countdownLabel.textContent = "the free slot is open — move";
+    } else {
+      els.countdown.textContent = fmtCountdown(remain);
+      els.countdownLabel.textContent = "until the next free slot";
+    }
+    /* keep free-button state fresh between chain polls */
+    if (state.account && state.mintOpen) render();
+  }
+
+  async function refresh(){
+    try {
+      var results = await Promise.all([
+        readContract.totalMinted(),
+        readContract.MAX_SUPPLY(),
+        readContract.mintOpen(),
+        readContract.nextFreeMintTime(),
+        readContract.PAID_PRICE(),
+        readContract.MAX_PAID_PER_WALLET(),
+        readContract.freeMinted(),
+        readContract.paidMinted()
+      ]);
+      state.totalMinted = Number(results[0]);
+      state.maxSupply = Number(results[1]);
+      state.mintOpen = results[2];
+      state.nextFree = Number(results[3]);
+      state.paidPrice = results[4];
+      state.maxPaid = Number(results[5]);
+      state.freeMintedCount = Number(results[6]);
+      state.paidMintedCount = Number(results[7]);
+      state.loaded = true;
+      if (state.account) await refreshEligibility();
+      render();
+      tickCountdown();
+    } catch(e){
+      els.status.className = "status closed";
+      els.statusText.textContent = "Chain unreachable — retrying";
+    }
+  }
+
+  async function refreshEligibility(){
+    if (!state.account) { state.freeBy = null; state.paidBy = null; return; }
+    try {
+      var r = await Promise.all([
+        readContract.freeMintedBy(state.account),
+        readContract.paidMintedBy(state.account)
+      ]);
+      state.freeBy = r[0];
+      state.paidBy = r[1];
+    } catch(e){ /* keep previous values */ }
+  }
+
+  /* ---------- wallet ---------- */
+  async function ensureChain(provider){
+    var net = await provider.getNetwork();
+    if (Number(net.chainId) === CHAIN_ID) return;
+    try {
+      await window.ethereum.request({
+        method: "wallet_switchEthereumChain",
+        params: [{ chainId: CHAIN_HEX }]
+      });
+    } catch(err){
+      if (err && err.code === 4902){
+        await window.ethereum.request({
+          method: "wallet_addEthereumChain",
+          params: [{
+            chainId: CHAIN_HEX,
+            chainName: "Robinhood Chain",
+            nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 },
+            rpcUrls: [RPC],
+            blockExplorerUrls: [EXPLORER]
+          }]
+        });
+      } else { throw err; }
+    }
+  }
+
+  async function connect(){
+    if (!window.ethereum){
+      setTx("No wallet found. Install MetaMask or another EVM wallet, then reload this page.");
+      return;
+    }
+    try {
+      setTx("Connecting…");
+      var provider = new ethers.BrowserProvider(window.ethereum);
+      await provider.send("eth_requestAccounts", []);
+      await ensureChain(provider);
+      var signer = await provider.getSigner();
+      state.account = await signer.getAddress();
+      await refreshEligibility();
+      setTx("Wallet connected on Robinhood Chain.");
+      render();
+    } catch(e){
+      setTx(friendlyError(e));
+    }
+  }
+
+  async function getWriteContract(){
+    var provider = new ethers.BrowserProvider(window.ethereum);
+    await ensureChain(provider);
+    var signer = await provider.getSigner();
+    state.account = await signer.getAddress();
+    return new ethers.Contract(CONTRACT, ABI, signer);
+  }
+
+  function drawnTokenIds(receipt, toAddr){
+    var ids = [];
+    try {
+      for (var i = 0; i < receipt.logs.length; i++){
+        var log = receipt.logs[i];
+        if (log.address.toLowerCase() !== CONTRACT.toLowerCase()) continue;
+        if (!log.topics || log.topics[0] !== TRANSFER_TOPIC) continue;
+        var from = "0x" + log.topics[1].slice(26);
+        var to = "0x" + log.topics[2].slice(26);
+        if (from === "0x0000000000000000000000000000000000000000" &&
+            to.toLowerCase() === toAddr.toLowerCase()){
+          ids.push(Number(BigInt(log.topics[3])));
+        }
+      }
+    } catch(e){}
+    return ids;
+  }
+
+  async function doMint(kind){
+    if (!window.ethereum){ setTx("No wallet found. Install an EVM wallet first."); return; }
+    try {
+      els.btnFree.disabled = true; els.btnPaid.disabled = true;
+      setTx("Preparing transaction…");
+      var c = await getWriteContract();
+      var tx;
+      if (kind === "free"){
+        tx = await c.mintFree();
+      } else {
+        tx = await c.mintPaid(qty, { value: state.paidPrice * BigInt(qty) });
+      }
+      setTx('Sent. Waiting for confirmation — <a href="' + EXPLORER + '/tx/' + tx.hash + '" target="_blank" rel="noopener">view transaction</a>');
+      var receipt = await tx.wait();
+      var ids = drawnTokenIds(receipt, state.account);
+      if (ids.length){
+        setTx("Welcome to the Society. Fate drew you <b>#" + ids.join(", #") + '</b>. <a href="' + EXPLORER + '/tx/' + tx.hash + '" target="_blank" rel="noopener">View transaction</a>');
+      } else {
+        setTx('Mint confirmed. <a href="' + EXPLORER + '/tx/' + tx.hash + '" target="_blank" rel="noopener">View transaction</a>');
+      }
+      await refresh();
+    } catch(e){
+      setTx(friendlyError(e));
+      render();
+    }
+  }
+
+  els.btnConnect.addEventListener("click", connect);
+  els.btnFree.addEventListener("click", function(){ doMint("free"); });
+  els.btnPaid.addEventListener("click", function(){ doMint("paid"); });
+  els.qtyMinus.addEventListener("click", function(){ qty = Math.max(1, qty - 1); render(); });
+  els.qtyPlus.addEventListener("click", function(){ qty = Math.min(state.maxPaid, qty + 1); render(); });
+
+  if (window.ethereum){
+    window.ethereum.on("accountsChanged", function(accs){
+      state.account = accs && accs.length ? accs[0] : null;
+      state.freeBy = null; state.paidBy = null;
+      refresh();
+    });
+    window.ethereum.on("chainChanged", function(){ refresh(); });
+    /* silent reconnect if the wallet is already authorized */
+    (async function(){
+      try {
+        var provider = new ethers.BrowserProvider(window.ethereum);
+        var accs = await provider.send("eth_accounts", []);
+        if (accs && accs.length){
+          state.account = accs[0];
+          await refreshEligibility();
+          render();
+        }
+      } catch(e){}
+    })();
+  }
+
+  render();
+  refresh();
+  setInterval(refresh, 12000);
+  setInterval(tickCountdown, 1000);
+})();
+</script>
+<noscript><p style="text-align:center;padding:20px">This page needs JavaScript to read the contract live.</p></noscript>
+</body>
+</html>
