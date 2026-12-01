@@ -366,15 +366,6 @@
     </div>
   </section>
 
-  <!-- THE MEMBERS (static showcase) -->
-  <section class="block fade">
-    <div class="sec-head">
-      <h2>The <span>Members</span></h2>
-      <p>A few of the 1,257. Yours is still in the deck, unnumbered until you draw it.</p>
-    </div>
-    <div class="members" id="members"></div>
-  </section>
-
 </main>
 
 <footer class="site">
@@ -416,24 +407,6 @@
     "function freeMinted() view returns (uint256)",
     "function paidMinted() view returns (uint256)"
   ];
-
-  /* ---------- showcase (static grid) ---------- */
-  var SHOWCASE = [
-    {id:1,tag:"Core"},{id:7,tag:"Core"},{id:23,tag:"Core"},{id:137,tag:"Core"},
-    {id:256,tag:"Core"},{id:404,tag:"Core"},{id:777,tag:"Core"},{id:999,tag:"Core"},
-    {id:1108,tag:"Forest"},{id:1163,tag:"Forest"},
-    {id:1208,tag:"Mutant"},{id:1242,tag:"Mutant"}
-  ];
-  var membersEl = document.getElementById("members");
-  SHOWCASE.forEach(function(m){
-    var fig = document.createElement("figure");
-    fig.className = "member";
-    var tagClass = m.tag === "Forest" ? "tag forest" : (m.tag === "Mutant" ? "tag mutant" : "tag");
-    fig.innerHTML =
-      '<img loading="lazy" src="' + ASSETS + '/images/' + m.id + '.png" alt="Iguana Society #' + m.id + '" onerror="this.style.opacity=0.12">' +
-      '<figcaption><b>#' + String(m.id).padStart(4,"0") + '</b><span class="' + tagClass + '">' + m.tag + '</span></figcaption>';
-    membersEl.appendChild(fig);
-  });
 
   /* ---------- gentle fade-in ---------- */
   requestAnimationFrame(function(){
