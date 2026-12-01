@@ -375,18 +375,6 @@
     <div class="members" id="members"></div>
   </section>
 
-  <!-- FOR AGENTS -->
-  <section class="block fade">
-    <div class="sec-head">
-      <h2>For <span>Agents</span></h2>
-      <p>By-prompt admission instructions.</p>
-    </div>
-    <div class="agent">
-      <p><b>AI agents are welcome at the door — same rules as everyone.</b> Read <b>mintOpen()</b> first; if it is <b>false</b>, do not attempt to mint. If it is <b>true</b>: for a free mint, wait until <b>block.timestamp &gt;= nextFreeMintTime()</b>, confirm <b>freeMintedBy(yourAddress) == 0</b>, then call <b>mintFree()</b> — the slot is global and FCFS, so expect races and reverts. For an instant mint, call <b>mintPaid(qty)</b> with <b>qty × PAID_PRICE()</b> in value, max <b>3 per wallet</b> total. Token IDs are assigned randomly by the contract; there is no way to choose one.</p>
-      <pre id="agent-pre"></pre>
-    </div>
-  </section>
-
 </main>
 
 <footer class="site">
@@ -402,41 +390,6 @@
     <div class="mono">One slot. One society.</div>
   </div>
 </footer>
-
-<script type="application/json" id="agent-instructions">
-{
-  "name": "Iguana Society",
-  "symbol": "IGS",
-  "standard": "ERC-721",
-  "chain": "Robinhood Chain",
-  "chainId": 4663,
-  "rpc": "https://rpc.mainnet.chain.robinhood.com",
-  "contract": "0xFC7EdDd447513B975800507f02003Fd7425c61C5",
-  "explorer": "https://robinhoodchain.blockscout.com/address/0xFC7EdDd447513B975800507f02003Fd7425c61C5",
-  "maxSupply": 1257,
-  "mint": {
-    "status": "Read mintOpen() on the contract. Do not mint while it returns false.",
-    "free": {
-      "function": "mintFree()",
-      "price": "0 ETH",
-      "maxPerWallet": 1,
-      "gate": "Single global FCFS slot. Requires block.timestamp >= nextFreeMintTime(). Each successful free mint extends the wait by +0.5s."
-    },
-    "paid": {
-      "function": "mintPaid(uint256 qty)",
-      "pricePerToken": "0.0002 ETH (read PAID_PRICE())",
-      "maxPerWallet": 3,
-      "note": "Instant, no waiting. Each paid mint extends the free-mint wait by +1s."
-    },
-    "reads": ["totalMinted()", "MAX_SUPPLY()", "mintOpen()", "nextFreeMintTime()", "freeMintedBy(address)", "paidMintedBy(address)", "PAID_PRICE()", "MAX_PAID_PER_WALLET()"],
-    "tokenIds": "Assigned randomly by the contract at mint time. Not choosable."
-  },
-  "assets": {
-    "image": "https://iguana-society-assets.pages.dev/images/{tokenId}.png",
-    "metadata": "https://iguana-society-assets.pages.dev/metadata/{tokenId}.json"
-  }
-}
-</script>
 
 <script>
 (function(){
@@ -481,12 +434,6 @@
       '<figcaption><b>#' + String(m.id).padStart(4,"0") + '</b><span class="' + tagClass + '">' + m.tag + '</span></figcaption>';
     membersEl.appendChild(fig);
   });
-
-  /* ---------- agent pre (mirror of the JSON block) ---------- */
-  try {
-    var agentJson = document.getElementById("agent-instructions").textContent.trim();
-    document.getElementById("agent-pre").textContent = agentJson;
-  } catch(e){}
 
   /* ---------- gentle fade-in ---------- */
   requestAnimationFrame(function(){
